@@ -210,7 +210,7 @@ case ${workMode} in
                         else echo -e "\e[35mERROR - The Pool-ID is more than once in the ledgers stake-pool list, this shouldn't be possible!\e[0m"; exit 1
                         fi
 
-			#get additional BLS key infos for a direct pool-state query
+			#get additional BLS key infos for current pool-state query
 			poolBlsJSON=$(${cardanocli} ${cliEra} query pool-state --stake-pool-id ${poolIDBech} 2> /dev/null | jq -r ". | flatten[0].poolParams.spsBlsKey" 2> /dev/null)
 			{ read poolBlsPubKey;
 			  read poolBlsRegEpoch;
@@ -225,11 +225,34 @@ case ${workMode} in
 					if [[ "${blsPubKeyFileCBOR}" == *"${poolBlsPubKey}" ]]; then
 						echo -e "${iconYes} \e[0mBLS (Leios) registered Public Key \e[32mmatches \e[0mthe local \e[32m${blsPubKeyVkeyFile}\e[0m file\e[0m\n"
 					else
-						echo -e "\e[33m\e[1m≠ \e[0mBLS (Leios) registered Public Key does \e[33mnot match \e[0mthe local \e[32m${blsPubKeyVkeyFile}\e[0m file\e[0m\n"
+						echo -e "\e[33m\e[1m≠ \e[0mBLS (Leios) registered Public Key does \e[33mnot match \e[0mthe local \e[32m${blsPubKeyVkeyFile}\e[0m file. Maybe not active yet (3 epochs delay).\e[0m\n"
 					fi
 				fi
+
 			else
-				echo -e "${iconNo} \e[0mNo BLS (Leios) Key is \e[33mnot registered\e[0m on chain for this Pool\n"
+
+				#get additional BLS key infos for FUTURE pool-state query
+				poolBlsJSON=$(${cardanocli} ${cliEra} query pool-state --stake-pool-id ${poolIDBech} 2> /dev/null | jq -r ". | flatten[0].futurePoolParams.spsBlsKey" 2> /dev/null)
+				{ read poolBlsPubKey;
+				  read poolBlsRegEpoch;
+				} <<< $(jq -r ".bksKey.blsPubKey // \"-\", .bksRegisteredIn // \"-\"" 2> /dev/null <<< "${poolBlsJSON}")
+
+				if [[ "${poolBlsPubKey}" != "-" ]]; then
+					echo -e "${iconYes} \e[0mUpcoming BLS (Leios) Key is \e[32mREGISTERED\e[0m on the chain for \e[32mEpoch ${poolBlsRegEpoch}\e[0m, active in \e[32mEpoch $((${poolBlsRegEpoch}+2))\e[0m.\n"
+					#check if on chain bls pub key matches the current file on disc
+					blsPubKeyVkeyFile="${poolNodeName}.bls.vkey"
+					if [ -f "${blsPubKeyVkeyFile}" ]; then #there is a bls.vkey file present
+						blsPubKeyFileCBOR=$(jq -r ".cborHex // \"\"" "${blsPubKeyVkeyFile}" 2> /dev/null)
+						if [[ "${blsPubKeyFileCBOR}" == *"${poolBlsPubKey}" ]]; then
+							echo -e "${iconYes} \e[0mUpcoming BLS (Leios) Public Key \e[32mmatches \e[0mthe local \e[32m${blsPubKeyVkeyFile}\e[0m file\e[0m\n"
+						else
+							echo -e "\e[33m\e[1m≠ \e[0mUpcoming BLS (Leios) registered Public Key does \e[33mnot match \e[0mthe local \e[32m${blsPubKeyVkeyFile}\e[0m file.\e[0m\n"
+						fi
+					fi
+
+				else
+					echo -e "${iconNo} \e[0mNo upcoming BLS (Leios) Key is \e[33mregistered\e[0m on chain yet for this Pool.\n"
+				fi
 			fi
 
 

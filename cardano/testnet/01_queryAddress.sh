@@ -244,13 +244,15 @@ elif [[ ${typeOfAddr} == ${addrTypeStake} ]]; then  #Staking Address
 		read rewardsAmount;
 		read drepDelegation;
 		read govActionDepositsCnt;
-		read govActionDeposits; } <<< $(jq -r 'length,
+		read govActionDeposits;
+		read directDeposit;} <<< $(jq -r 'length,
 						 "\(.[0].stakeDelegation.stakePoolBech32)",
 						 .[0].stakeRegistrationDeposit,
 						 .[0].rewardAccountBalance,
 						 "\(.[0].voteDelegation)" // "notSet",
 						 (.[0].govActionDeposits | length),
-						 "\(.[0].govActionDeposits)"' <<< ${rewardsJSON})
+						 "\(.[0].govActionDeposits)",
+						 .[0].directDeposit // "null"' <<< ${rewardsJSON})
 
         if [[ ${rewardsEntryCnt} == 0 ]]; then echo -e "${iconNo} \e[91mStaking Address is not on the chain, register it first !\e[0m\n"; exit 1;
         else echo -e "${iconYes} \e[0mStaking Address is \e[32mregistered\e[0m on the chain with a deposit of \e[32m${keyDepositFee}\e[0m lovelaces :-)\n";
@@ -259,7 +261,9 @@ elif [[ ${typeOfAddr} == ${addrTypeStake} ]]; then  #Staking Address
         #Checking about rewards on the stake address
         if [[ ${rewardsAmount} == 0 ]]; then echo -e "${iconNo} \e[0mRewards: \e[91mNo rewards found :-(\e[0m\n";
         else
-		echo -e "${iconYes} \e[0mRewards available: \e[32m$(convertToADA ${rewardsAmount}) ADA / ${rewardsAmount} lovelaces\e[0m\n"
+		echo -ne "${iconYes} \e[0mRewards available: \e[32m$(convertToADA ${rewardsAmount}) ADA / ${rewardsAmount} lovelaces\e[0m"
+	        #Checking about rewards on the stake address
+	        if [[ ${directDeposit} != "null" ]]; then echo -e " ($(convertToADA ${directDeposit}) ADA via direct deposits)\n"; else echo -e "\n"; fi
         fi
 
         #If delegated to a pool, show the current pool ID

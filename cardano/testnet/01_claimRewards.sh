@@ -275,7 +275,7 @@ echo -e "Send the rewards to Address ${showToAddr}: \e[32m${sendToAddr}\e[0m"
 echo -e "Pay fees from Address ${fromAddr}.addr: \e[32m${sendFromAddr}\e[0m"
 echo -e "________________________________________________\n"
 
-if [[ "${sendFromAddr}" == "${sendToAddr}" ]]; then rxcnt="1"; else rxcnt="2"; echo -e "\e[33mRewards-Destination-Address and Fee-Payment-Address are not the same.\e[0m"; fi
+if [[ "${sendFromAddr}" == "${sendToAddr}" ]]; then rxcnt="1"; else rxcnt="2"; echo -e "\e[33mRewards-Destination-Address and Fee-Payment-Address are not the same.\e[0m\n"; fi
 
         #Get rewards state data for the address. When in online mode of course from the node and the chain, in light mode via koios, in offlinemode from the transferFile
 	case ${workMode} in
@@ -298,19 +298,22 @@ if [[ "${sendFromAddr}" == "${sendToAddr}" ]]; then rxcnt="1"; else rxcnt="2"; e
 
         esac
 
-        { 	read rewardsEntryCnt;
-		read delegationPoolID;
-		read keyDepositFee;
-		read rewardsAmount;
-		read drepDelegation;
-		read govActionDepositsCnt;
-		read govActionDeposits; } <<< $(jq -r 'length,
-						 "\(.[0].stakeDelegation.stakePoolBech32)",
-						 .[0].stakeRegistrationDeposit,
-						 .[0].rewardAccountBalance,
-						 "\(.[0].voteDelegation)" // "notSet",
-						 (.[0].govActionDeposits | length),
-						 "\(.[0].govActionDeposits)"' <<< ${rewardsJSON})
+
+        {       read rewardsEntryCnt;
+                read delegationPoolID;
+                read keyDepositFee;
+                read rewardsAmount;
+                read drepDelegation;
+                read govActionDepositsCnt;
+                read govActionDeposits;
+                read directDeposit;} <<< $(jq -r 'length,
+                                                 "\(.[0].stakeDelegation.stakePoolBech32)",
+                                                 .[0].stakeRegistrationDeposit,
+                                                 .[0].rewardAccountBalance,
+                                                 "\(.[0].voteDelegation)" // "notSet",
+                                                 (.[0].govActionDeposits | length),
+                                                 "\(.[0].govActionDeposits)",
+                                                 .[0].directDeposit // "null"' <<< ${rewardsJSON})
 
         if [[ ${rewardsEntryCnt} == 0 ]]; then echo -e "${iconNo} \e[91mStaking Address is not on the chain, register it first !\e[0m\n"; exit 1;
         else echo -e "${iconYes} \e[0mStaking Address is \e[32mregistered\e[0m on the chain with a deposit of \e[32m${keyDepositFee}\e[0m lovelaces :-)\n";
@@ -319,7 +322,9 @@ if [[ "${sendFromAddr}" == "${sendToAddr}" ]]; then rxcnt="1"; else rxcnt="2"; e
         #Checking about rewards on the stake address
         if [[ ${rewardsAmount} == 0 ]]; then echo -e "${iconNo} \e[0mRewards: \e[91mNo rewards found :-(\e[0m\n";
         else
-		echo -e "${iconYes} \e[0mRewards available: \e[32m$(convertToADA ${rewardsAmount}) ADA / ${rewardsAmount} lovelaces\e[0m\n"
+                echo -ne "${iconYes} \e[0mRewards available: \e[32m$(convertToADA ${rewardsAmount}) ADA / ${rewardsAmount} lovelaces\e[0m"
+                #Checking about rewards on the stake address
+                if [[ ${directDeposit} != "null" ]]; then echo -e " ($(convertToADA ${directDeposit}) ADA via direct deposits)\n"; else echo -e "\n"; fi
         fi
 
         #If delegated to a pool, show the current pool ID

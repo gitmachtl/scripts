@@ -79,8 +79,9 @@ koiosApiToken=""
 #          Using a preconfigured network name automatically loads and sets the magicparam, addrformat and byronToShelleyEpochs parameters, also API-URLs, etc.
 
 #network="Mainnet" 	#Mainnet (Default)
-#network="PreProd" 	#PreProd Testnet (new default Testnet)
-#network="Preview"	#Preview Testnet (new fast Testnet)
+#network="PreProd" 	#PreProd Testnet (default Testnet)
+#network="Preview"	#Preview Testnet (fast Testnet)
+#network="Dijkstra"	#Preview Testnet (fast Testnet)
 #network="Sancho"	#SanchoNet Testnet (new governance Testnet)
 #network="Legacy"	#Legacy TestChain (formally known as Public-Testnet)
 #network="GuildNet"	#GuildNet Testnet
@@ -261,6 +262,22 @@ case "${network,,}" in
 		;;
 
 
+	"dijkstra"|"dijkstranet" )
+		network="Dijkstra"
+		_magicparam="--testnet-magic 6"
+		_addrformat="--testnet-magic 6"
+		_byronToShelleyEpochs=0
+		_tokenMetaServer="https://metadata.cardano-testnet.iohkdev.io/metadata"
+		_transactionExplorer="https://dijkstra.cardanoscan.io/transaction"
+		_koiosAPI="https://dijkstra.koios.rest/api/v1"
+		_adahandlePolicyID="f0ff48bbb7bbe9d59a40f1ce90e9e9d0ff5002ec48f232b49ca0fb9a"	#PolicyIDs for the adaHandles -> autoresolve into ${adahandlePolicyID}
+		_adahandleAPI=
+		_catalystAPI=
+		_lightModeParametersURL="https://uptime.live/data/cardano/parms/dijkstra-parameters.json"	#Parameters-JSON-File with current informations about cardano-cli version, tip, era, protocol-parameters
+ 		_ccMemberColdHashNames='{}'
+		;;
+
+
 	"guildnet"|"guild-net" )
 		network="GuildNet"
 		_magicparam="--testnet-magic 141"
@@ -347,6 +364,7 @@ minKeystoneCardanoAppVersion="1.7.7"  	#minimum version for the firmware on the 
 minHardwareCliVersion="1.20.0" 		#minimum version for the cardano-hw-cli
 minCardanoSignerVersion="1.35.0"	#minimum version for the cardano-signer binary
 minCatalystToolboxVersion="0.5.0"	#minimum version for the catalyst-toolbox binary
+minJqVersion="1.7"			#minimum allowed jq version for this script-collection version
 
 #Defaults - Variables and Constants
 defEra="latest" #Era for non era related cardano-cli commands
@@ -635,7 +653,14 @@ fi
 #-------------------------------------------------------------
 #Check if curl, jq, bc and xxd is installed
 if ! ${offlineMode} && ! exists curl; then echo -e "\n\n\e[33mYou need the little tool 'curl', its needed to fetch online data !\n\nInstall it on Ubuntu/Debian like:\n\e[97msudo apt update && sudo apt -y install curl\n\n\e[33mThx! :-)\e[0m\n"; exit 2; fi
-if ! exists jq; then echo -e "\n\n\e[33mYou need the little tool 'jq', its needed to do the json processing !\n\nInstall it on Ubuntu/Debian like:\n\e[97msudo apt update && sudo apt -y install jq\n\n\e[33mThx! :-)\e[0m\n"; exit 2; fi
+
+if ! exists jq; then echo -e "\n\n\e[33mYou need the little tool 'jq', its needed to do the json processing !\n\nInstall it on Ubuntu/Debian like:\n\e[97msudo apt update && sudo apt -y install jq\n\n\e[33mThx! :-)\e[0m\n"; exit 2;
+		else #jq exists, check for the minVersion
+			versionJQ=$(jq --version | awk -F "-" '{print $2}'); #just keeps the part after the first and maybe second "-" like "1.7" for "jq-1.7-33.8"
+			versionCheck "${minJqVersion}" "${versionJQ}"
+			if [[ $? -ne 0 ]]; then majorError "Version ${versionJQ} ERROR - Please use a 'jq' version ${minJqVersion} or higher !\nOld versions would not work with the scripts, please upgrade - thx."; exit 1; fi
+fi
+
 if ! exists bc; then echo -e "\n\n\e[33mYou need the little tool 'bc', its needed to do larger number calculations !\n\nInstall it on Ubuntu/Debian like:\n\e[97msudo apt update && sudo apt -y install bc\n\n\e[33mThx! :-)\e[0m\n"; exit 2; fi
 if ! exists xxd; then echo -e "\n\n\e[33mYou need the little tool 'xxd', its needed to convert hex strings !\n\nInstall it on Ubuntu/Debian like:\n\e[97msudo apt update && sudo apt -y install xxd\n\n\e[33mThx! :-)\e[0m\n"; exit 2; fi
 
@@ -1578,7 +1603,11 @@ queryLight_stakeAddressInfo() { #${1} = stakeaddress(bech) to query
 
 	#get the first values
 	local poolDelegation; local rewardAccountBalance; local delegationDeposit; local voteDelegation; #define local variables so we can read it in one go with the next jq command
-	{ read poolDelegation; read rewardAccountBalance; read delegationDeposit; read voteDelegation; } <<< $(jq -r ".[0].delegated_pool // \"null\", .[0].rewards_available // 0, .[0].deposit // \"null\", .[0].delegated_drep // \"null\"" <<< "${responseJSON}" 2> /dev/null)
+	{ read poolDelegation; read rewardAccountBalance; read delegationDeposit; read voteDelegation; read directDeposit; } <<< $(jq -r ".[0].delegated_pool // \"null\",
+														.[0].withdrawable_balance // 0,
+														.[0].deposit // \"null\",
+														.[0].delegated_drep // \"null\",
+														.[0].direct_deposit // \"null\"" <<< "${responseJSON}" 2> /dev/null)
 
 	#Do another query to get all the proposals this stakeaddress is set as the deposit return address
         errorcnt=0
@@ -1635,7 +1664,7 @@ queryLight_stakeAddressInfo() { #${1} = stakeaddress(bech) to query
 					;;
 	esac
 
-	jsonRet="[ { \"address\": \"${addr}\", \"stakeDelegation\": ${poolDelegation}, \"stakeRegistrationDeposit\": ${delegationDeposit}, \"rewardAccountBalance\": ${rewardAccountBalance},  \"voteDelegation\": ${voteDelegation}, \"govActionDeposits\": ${govActionDeposits} } ]" #compose a json like the cli output
+	jsonRet="[ { \"address\": \"${addr}\", \"stakeDelegation\": ${poolDelegation}, \"stakeRegistrationDeposit\": ${delegationDeposit}, \"rewardAccountBalance\": ${rewardAccountBalance}, \"directDeposit\": ${directDeposit}, \"voteDelegation\": ${voteDelegation}, \"govActionDeposits\": ${govActionDeposits} } ]" #compose a json like the cli output
 	#return the composed json
 	printf "${jsonRet}"
 
