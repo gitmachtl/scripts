@@ -680,8 +680,8 @@ do
 				#we write out the downloaded content to a file 1:1, so we can do a hash calculation on the file itself rather than on text content
 				tmpAnchorContent="${tempDir}/actionAnchorUrlContent.tmp"; touch "${tmpAnchorContent}"; checkError "$?"; if [ $? -ne 0 ]; then exit $?; fi
 
-				#check if the URL is a normal one or an ipfs one, in case of ipfs, use https://ipfs.io/ipfs/xxx to load the content
-				if [[ "${actionAnchorUrl}" =~ ipfs://.* ]]; then queryURL="https://ipfs.io/ipfs/${actionAnchorUrl:7}"; else queryURL="${actionAnchorUrl}"; fi
+				#check if the URL is a normal one or an ipfs one, in case of ipfs, use https://ipfs.io/ipfs/xxx or whatever is set in 00_common.sh for the ipfsGatewayURL to load the content
+				if [[ "${actionAnchorUrl}" =~ ipfs://.* ]]; then queryURL="${ipfsGatewayURL}${actionAnchorUrl:7}"; else queryURL="${actionAnchorUrl}"; fi
 
 				echo -e "\e[0m       Query-URL:\e[94m ${queryURL}\e[0m";
 
@@ -884,7 +884,8 @@ do
 							case "${changeParameters}" in
 
 								#SECURITY GROUP - pools must vote on it
-								*"maxBlockBodySize"*|*"maxTxSize"*|*"maxBlockHeaderSize"*|*"maxValueSize"*|*"maxBlockExecutionUnits"*|*"txFeePerByte"*|*"txFeeFixed"*|*"utxoCostPerByte"*|*"govActionDeposit"*|*"minFeeRefScriptCostPerByte"*)
+								*"maxBlockBodySize"*|*"maxTxSize"*|*"maxBlockHeaderSize"*|*"maxValueSize"*|*"maxBlockExecutionUnits"*|*"txFeePerByte"*|*"txFeeFixed"*|*"utxoCostPerByte"*| \
+								*"govActionDeposit"*|*"minFeeRefScriptCostPerByte"*|*"maxEndorserBlock"*|*"maxRefScriptSize"*|*"leios"*|*"refScriptCost"*)
 									{ read poolPowerThreshold; } <<< $(jq -r '.poolVotingThresholds.ppSecurityGroup // 0' <<< "${protocolParametersJSON}" 2> /dev/null)
 									poolPowerThreshold=$(bc <<< "scale=2; 100.00 * ${poolPowerThreshold}")
 									if [[ $(bc <<< "${poolPct} >= ${poolPowerThreshold}") -eq 1 ]]; then poolAcceptIcon="\e[92m✅"; else poolAcceptIcon="\e[91m❌"; totalAccept+="NO"; fi
@@ -892,19 +893,21 @@ do
 									;;& #also check next condition
 
 								#NETWORK GROUP
-								*"maxBlockBodySize"*|*"maxTxSize"*|*"maxBlockHeaderSize"*|*"maxValueSize"*|*"maxTxExecutionUnits"*|*"maxBlockExecutionUnits"*|*"maxCollateralInputs"*)
+								*"maxBlockBodySize"*|*"maxTxSize"*|*"maxBlockHeaderSize"*|*"maxValueSize"*|*"maxTxExecutionUnits"*|*"maxBlockExecutionUnits"*|*"maxCollateralInputs"*| \
+								*"maxEndorserBlock"*|*"maxRefScriptSizePerEndorserBlock"*|*"leios"*)
 									dRepPowerThreshold=$(jq -r "[ ${dRepPowerThreshold}, .dRepVotingThresholds.ppNetworkGroup // 0 ] | max" <<< "${protocolParametersJSON}" 2> /dev/null)
 									echo -e "A parameter from the \e[32mNETWORK\e[0m group is present"
 									;;& #also check next condition
 
 								#ECONOMIC GROUP
-								*"txFeePerByte"*|*"txFeeFixed"*|*"stakeAddressDeposit"*|*"stakePoolDeposit"*|*"monetaryExpansion"*|*"treasuryCut"*|*"minPoolCost"*|*"utxoCostPerByte"*|*"executionUnitPrices"*)
+								*"txFeePerByte"*|*"txFeeFixed"*|*"stakeAddressDeposit"*|*"stakePoolDeposit"*|*"monetaryExpansion"*|*"treasuryCut"*|*"minPoolCost"*|*"utxoCostPerByte"*| \
+								*"executionUnitPrices"*|*"minPoolMargin"*|*"minFeeRefScriptCostPerByte"*)
 									dRepPowerThreshold=$(jq -r "[ ${dRepPowerThreshold}, .dRepVotingThresholds.ppEconomicGroup // 0 ] | max" <<< "${protocolParametersJSON}" 2> /dev/null)
 									echo -e "A parameter from the \e[32mECONOMIC\e[0m group is present"
 									;;& #also check next condition
 
 								#TECHNICAL GROUP
-								*"poolPledgeInfluence"*|*"poolRetireMaxEpoch"*|*"stakePoolTargetNum"*|*"costModels"*|*"collateralPercentage"*)
+								*"poolPledgeInfluence"*|*"poolRetireMaxEpoch"*|*"stakePoolTargetNum"*|*"costModels"*|*"collateralPercentage"*|*"maxPledgeLeverage"*)
 									dRepPowerThreshold=$(jq -r "[ ${dRepPowerThreshold}, .dRepVotingThresholds.ppTechnicalGroup // 0 ] | max" <<< "${protocolParametersJSON}" 2> /dev/null)
 									echo -e "A parameter from the \e[32mTECHNICAL\e[0m group is present"
 									;;& #also check next condition

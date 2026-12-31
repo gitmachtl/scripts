@@ -45,8 +45,17 @@ terminate(){
 cliEra="dijkstra"
 
 #check if files already present
-if [ -f "${nodeName}.bls.vkey" ]; then echo -e "\e[35mWARNING - ${nodeName}.bls.vkey already present, if you wanna renew it, please delete the .vkey and .skey file and re-run this command !\e[0m\n"; exit 2; fi
-if [ -f "${nodeName}.bls.skey" ]; then echo -e "\e[35mWARNING - ${nodeName}.bls.skey already present, if you wanna renew it, please delete the .vkey and .skey file and re-run this command !\e[0m\n"; exit 2; fi
+if [[ -f "${nodeName}.bls.vkey" || -f "${nodeName}.bls.skey" ]]; then
+	echo -e "\e[35mWARNING - ${nodeName}.bls.vkey/skey already present!\e[0m\n";
+	if ask "\e[33mDo you wanna renew it ?" N; then
+		#unlock the existing files so they can be overwritten
+		file_unlock "${nodeName}.bls.vkey"
+		file_unlock "${nodeName}.bls.skey"
+		echo
+	else
+		exit 2;
+	fi
+fi
 
 echo -e "\e[0mCreating BLS operational Keypairs"
 echo

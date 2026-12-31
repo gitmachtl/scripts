@@ -324,7 +324,7 @@ if [[ "${sendFromAddr}" == "${sendToAddr}" ]]; then rxcnt="1"; else rxcnt="2"; e
         else
                 echo -ne "${iconYes} \e[0mRewards available: \e[32m$(convertToADA ${rewardsAmount}) ADA / ${rewardsAmount} lovelaces\e[0m"
                 #Checking about rewards on the stake address
-                if [[ ${directDeposit} != "null" ]]; then echo -e " ($(convertToADA ${directDeposit}) ADA via direct deposits)\n"; else echo -e "\n"; fi
+                if [[ ${directDeposit} != "null" ]]; then echo -e " ($(convertToADA ${directDeposit}) ADA lifetime direct-deposits)\n"; else echo -e "\n"; fi
         fi
 
         #If delegated to a pool, show the current pool ID
@@ -730,8 +730,8 @@ if [ "${ENV_SKIP_PROMPT}" == "YES" ] || ask "\n\e[33mDoes this look good for you
         "online")
                                 #onlinesubmit
                                 echo -ne "\e[0mSubmitting the transaction via the node... "
-                                ${cardanocli} ${cliEra} transaction submit --tx-file ${txFile}
-                                checkError "$?"; if [ $? -ne 0 ]; then exit $?; fi
+                                tmp=$(${cardanocli} ${cliEra} transaction submit --tx-file ${txFile} 2> /dev/stdout)
+                                if [ $? -ne 0 ]; then echo -e "\e[35mERROR\n\n${tmp}\e[0m\n"; exit 1; fi
                                 echo -e "\e[32mDONE\n"
 
                                 #Show the TxID

@@ -194,7 +194,7 @@ if ${onlineMode}; then
                 tmpAnchorContent="${tempDir}/anchorURLContent.tmp"; touch "${tmpAnchorContent}"; checkError "$?"; if [ $? -ne 0 ]; then exit $?; fi
 
                 #check if the URL is a normal one or an ipfs one, in case of ipfs, use https://ipfs.io/ipfs/xxx to load the content
-                if [[ "${anchorURL}" =~ ipfs://.* ]]; then queryURL="https://ipfs.io/ipfs/${anchorURL:7}"; echo -e "\e[0mUsing the Query-URL\e[32m ${queryURL}\e[0m for ipfs\n"; else queryURL="${anchorURL}"; fi
+                if [[ "${anchorURL}" =~ ipfs://.* ]]; then queryURL="${ipfsGatewayURL}${anchorURL:7}"; echo -e "\e[0mUsing the Query-URL\e[32m ${queryURL}\e[0m for ipfs\n"; else queryURL="${anchorURL}"; fi
 
                 errorcnt=0; error=-1;
                 showProcessAnimation "Query Anchor-URL content: " &
@@ -583,7 +583,7 @@ do
 	                tmpAnchorContent="${tempDir}/actionAnchorUrlContent.tmp"; touch "${tmpAnchorContent}"; checkError "$?"; if [ $? -ne 0 ]; then exit $?; fi
 
 	                #check if the URL is a normal one or an ipfs one, in case of ipfs, use https://ipfs.io/ipfs/xxx to load the content
-	                if [[ "${actionAnchorUrl}" =~ ipfs://.* ]]; then queryURL="https://ipfs.io/ipfs/${actionAnchorUrl:7}"; else queryURL="${actionAnchorUrl}"; fi
+	                if [[ "${actionAnchorUrl}" =~ ipfs://.* ]]; then queryURL="${ipfsGatewayURL}${actionAnchorUrl:7}"; else queryURL="${actionAnchorUrl}"; fi
 
 	                echo -e "\e[0m       Query-URL:\e[94m ${queryURL}\e[0m";
 
@@ -783,40 +783,46 @@ do
 
 						dRepPowerThreshold="0"; #start with a zero threshold, we are searching the max value in the next steps
 
+						parameterSecurityGroup="false"
+
 						#Calculate acceptance depending on the security group a parameter belongs to: Get the right threshold, make it a nice percentage number, check if threshold is reached
 						case "${changeParameters}" in
 
-							#SECURITY GROUP - pools must vote on it
-							*"maxBlockBodySize"*|*"maxTxSize"*|*"maxBlockHeaderSize"*|*"maxValueSize"*|*"maxBlockExecutionUnits"*|*"txFeePerByte"*|*"txFeeFixed"*|*"utxoCostPerByte"*|*"govActionDeposit"*|*"minFeeRefScriptCostPerByte"*)
-								{ read poolPowerThreshold; } <<< $(jq -r '.poolVotingThresholds.ppSecurityGroup // 0' <<< "${protocolParametersJSON}" 2> /dev/null)
-								poolPowerThreshold=$(bc <<< "scale=2; 100.00 * ${poolPowerThreshold}")
-								if [[ $(bc <<< "${poolPct} >= ${poolPowerThreshold}") -eq 1 ]]; then poolAcceptIcon="\e[92m✅"; else poolAcceptIcon="\e[91m❌"; totalAccept+="NO"; fi
-								echo -e "A parameter from the \e[32mSECURITY\e[0m group is present ► \e[94mStakePools must vote\e[0m"
-								;;& #also check next condition
+                                                                #SECURITY GROUP - pools must vote on it
+                                                                *"maxBlockBodySize"*|*"maxTxSize"*|*"maxBlockHeaderSize"*|*"maxValueSize"*|*"maxBlockExecutionUnits"*|*"txFeePerByte"*|*"txFeeFixed"*|*"utxoCostPerByte"*| \
+                                                                *"govActionDeposit"*|*"minFeeRefScriptCostPerByte"*|*"maxEndorserBlock"*|*"maxRefScriptSize"*|*"leios"*|*"refScriptCost"*)
+                                                                        { read poolPowerThreshold; } <<< $(jq -r '.poolVotingThresholds.ppSecurityGroup // 0' <<< "${protocolParametersJSON}" 2> /dev/null)
+                                                                        poolPowerThreshold=$(bc <<< "scale=2; 100.00 * ${poolPowerThreshold}")
+                                                                        if [[ $(bc <<< "${poolPct} >= ${poolPowerThreshold}") -eq 1 ]]; then poolAcceptIcon="\e[92m✅"; else poolAcceptIcon="\e[91m❌"; totalAccept+="NO"; fi
+                                                                        echo -e "A parameter from the \e[32mSECURITY\e[0m group is present ► \e[94mStakePools must vote\e[0m"
+									parameterSecurityGroup="true"
+                                                                        ;;& #also check next condition
 
-							#NETWORK GROUP
-							*"maxBlockBodySize"*|*"maxTxSize"*|*"maxBlockHeaderSize"*|*"maxValueSize"*|*"maxTxExecutionUnits"*|*"maxBlockExecutionUnits"*|*"maxCollateralInputs"*)
-								dRepPowerThreshold=$(jq -r "[ ${dRepPowerThreshold}, .dRepVotingThresholds.ppNetworkGroup // 0 ] | max" <<< "${protocolParametersJSON}" 2> /dev/null)
-								echo -e "A parameter from the \e[32mNETWORK\e[0m group is present"
-								;;& #also check next condition
+                                                                #NETWORK GROUP
+                                                                *"maxBlockBodySize"*|*"maxTxSize"*|*"maxBlockHeaderSize"*|*"maxValueSize"*|*"maxTxExecutionUnits"*|*"maxBlockExecutionUnits"*|*"maxCollateralInputs"*| \
+                                                                *"maxEndorserBlock"*|*"maxRefScriptSizePerEndorserBlock"*|*"leios"*)
+                                                                        dRepPowerThreshold=$(jq -r "[ ${dRepPowerThreshold}, .dRepVotingThresholds.ppNetworkGroup // 0 ] | max" <<< "${protocolParametersJSON}" 2> /dev/null)
+                                                                        echo -e "A parameter from the \e[32mNETWORK\e[0m group is present"
+                                                                        ;;& #also check next condition
 
-							#ECONOMIC GROUP
-							*"txFeePerByte"*|*"txFeeFixed"*|*"stakeAddressDeposit"*|*"stakePoolDeposit"*|*"monetaryExpansion"*|*"treasuryCut"*|*"minPoolCost"*|*"utxoCostPerByte"*|*"executionUnitPrices"*)
-								dRepPowerThreshold=$(jq -r "[ ${dRepPowerThreshold}, .dRepVotingThresholds.ppEconomicGroup // 0 ] | max" <<< "${protocolParametersJSON}" 2> /dev/null)
-								echo -e "A parameter from the \e[32mECONOMIC\e[0m group is present"
-								;;& #also check next condition
+                                                                #ECONOMIC GROUP
+                                                                *"txFeePerByte"*|*"txFeeFixed"*|*"stakeAddressDeposit"*|*"stakePoolDeposit"*|*"monetaryExpansion"*|*"treasuryCut"*|*"minPoolCost"*|*"utxoCostPerByte"*| \
+                                                                *"executionUnitPrices"*|*"minPoolMargin"*|*"minFeeRefScriptCostPerByte"*)
+                                                                        dRepPowerThreshold=$(jq -r "[ ${dRepPowerThreshold}, .dRepVotingThresholds.ppEconomicGroup // 0 ] | max" <<< "${protocolParametersJSON}" 2> /dev/null)
+                                                                        echo -e "A parameter from the \e[32mECONOMIC\e[0m group is present"
+                                                                        ;;& #also check next condition
 
-							#TECHNICAL GROUP
-							*"poolPledgeInfluence"*|*"poolRetireMaxEpoch"*|*"stakePoolTargetNum"*|*"costModels"*|*"collateralPercentage"*)
-								dRepPowerThreshold=$(jq -r "[ ${dRepPowerThreshold}, .dRepVotingThresholds.ppTechnicalGroup // 0 ] | max" <<< "${protocolParametersJSON}" 2> /dev/null)
-								echo -e "A parameter from the \e[32mTECHNICAL\e[0m group is present"
-								;;& #also check next condition
+                                                                #TECHNICAL GROUP
+                                                                *"poolPledgeInfluence"*|*"poolRetireMaxEpoch"*|*"stakePoolTargetNum"*|*"costModels"*|*"collateralPercentage"*|*"maxPledgeLeverage"*)
+                                                                        dRepPowerThreshold=$(jq -r "[ ${dRepPowerThreshold}, .dRepVotingThresholds.ppTechnicalGroup // 0 ] | max" <<< "${protocolParametersJSON}" 2> /dev/null)
+                                                                        echo -e "A parameter from the \e[32mTECHNICAL\e[0m group is present"
+                                                                        ;;& #also check next condition
 
-							#GOVERNANCE GROUP
-							*"govActionLifetime"*|*"govActionDeposit"*|*"dRepDeposit"*|*"dRepActivity"*|*"committeeMinSize"*|*"committeeMaxTermLength"*|*"VotingThresholds"*)
-								dRepPowerThreshold=$(jq -r "[ ${dRepPowerThreshold}, .dRepVotingThresholds.ppGovGroup // 0 ] | max" <<< "${protocolParametersJSON}" 2> /dev/null)
-								echo -e "A parameter from the \e[32mGOVERNANCE\e[0m group is present"
-								;;
+                                                                #GOVERNANCE GROUP
+                                                                *"govActionLifetime"*|*"govActionDeposit"*|*"dRepDeposit"*|*"dRepActivity"*|*"committeeMinSize"*|*"committeeMaxTermLength"*|*"VotingThresholds"*)
+                                                                        dRepPowerThreshold=$(jq -r "[ ${dRepPowerThreshold}, .dRepVotingThresholds.ppGovGroup // 0 ] | max" <<< "${protocolParametersJSON}" 2> /dev/null)
+                                                                        echo -e "A parameter from the \e[32mGOVERNANCE\e[0m group is present"
+                                                                        ;;
 
 						esac
 

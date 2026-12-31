@@ -511,8 +511,8 @@ if ask "\e[33mDoes this look good for you? Continue ?" N; then
         "online")
                                 #onlinesubmit
                                 echo -ne "\e[0mSubmitting the transaction via the node... "
-                                ${cardanocli} ${cliEra} transaction submit --tx-file ${txFile}
-                                checkError "$?"; if [ $? -ne 0 ]; then exit $?; fi
+                                tmp=$(${cardanocli} ${cliEra} transaction submit --tx-file ${txFile} 2> /dev/stdout)
+                                if [ $? -ne 0 ]; then echo -e "\e[35mERROR\n\n${tmp}\e[0m\n"; exit 1; fi
                                 #No error, so lets update the pool JSON file with the date and file the certFile was registered on the blockchain
                                 file_unlock ${poolFile}.pool.json
                                 newJSON=$(cat ${poolFile}.pool.json | jq ". += {deregSubmitted: \"$(date -R)\"}")

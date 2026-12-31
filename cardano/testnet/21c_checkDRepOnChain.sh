@@ -204,7 +204,7 @@ if ${onlineMode}; then
                 tmpAnchorContent="${tempDir}/DRepAnchorURLContent.tmp"; touch "${tmpAnchorContent}"; checkError "$?"; if [ $? -ne 0 ]; then exit $?; fi
 
                 #check if the URL is a normal one or an ipfs one, in case of ipfs, use https://ipfs.io/ipfs/xxx to load the content
-                if [[ "${drepAnchorURL}" =~ ipfs://.* ]]; then queryURL="https://ipfs.io/ipfs/${drepAnchorURL:7}"; else queryURL="${drepAnchorURL}"; fi
+                if [[ "${drepAnchorURL}" =~ ipfs://.* ]]; then queryURL="${ipfsGatewayURL}${drepAnchorURL:7}"; else queryURL="${drepAnchorURL}"; fi
 
 		echo -e "\e[0m      Query-URL:\e[94m ${queryURL}\e[0m";
 

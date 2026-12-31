@@ -196,19 +196,21 @@ if ${onlineMode}; then
 
 	echo
 
-        { 	read rewardsEntryCnt;
-		read delegationPoolID;
-		read keyDepositFee;
-		read rewardsAmount;
-		read drepDelegation;
-		read govActionDepositsCnt;
-		read govActionDeposits; } <<< $(jq -r 'length,
-						 "\(.[0].stakeDelegation.stakePoolBech32)",
-						 .[0].stakeRegistrationDeposit,
-						 .[0].rewardAccountBalance,
-						 "\(.[0].voteDelegation)" // "notSet",
-						 (.[0].govActionDeposits | length),
-						 "\(.[0].govActionDeposits)"' <<< ${rewardsJSON})
+        {       read rewardsEntryCnt;
+                read delegationPoolID;
+                read keyDepositFee;
+                read rewardsAmount;
+                read drepDelegation;
+                read govActionDepositsCnt;
+                read govActionDeposits;
+                read directDeposit;} <<< $(jq -r 'length,
+                                                 "\(.[0].stakeDelegation.stakePoolBech32)",
+                                                 .[0].stakeRegistrationDeposit,
+                                                 .[0].rewardAccountBalance,
+                                                 "\(.[0].voteDelegation)" // "notSet",
+                                                 (.[0].govActionDeposits | length),
+                                                 "\(.[0].govActionDeposits)",
+                                                 .[0].directDeposit // "null"' <<< ${rewardsJSON})
 
         if [[ ${rewardsEntryCnt} -gt 0 ]]; then #address already registered, lets show the info we have about it
 
@@ -217,7 +219,9 @@ if ${onlineMode}; then
 	        #Checking about rewards on the stake address
 	        if [[ ${rewardsAmount} == 0 ]]; then echo -e "${iconNo} \e[0mRewards: \e[91mNo rewards found :-(\e[0m\n";
 	        else
-			echo -e "${iconYes} \e[0mRewards available: \e[32m$(convertToADA ${rewardsAmount}) ADA / ${rewardsAmount} lovelaces\e[0m\n"
+	                echo -ne "${iconYes} \e[0mRewards available: \e[32m$(convertToADA ${rewardsAmount}) ADA / ${rewardsAmount} lovelaces\e[0m"
+	                #Checking about rewards on the stake address
+	                if [[ ${directDeposit} != "null" ]]; then echo -e " ($(convertToADA ${directDeposit}) ADA lifetime direct-deposits)\n"; else echo -e "\n"; fi
 	        fi
 
 	        #If delegated to a pool, show the current pool ID
@@ -617,6 +621,7 @@ if [[ -f "${fromAddr}.hwsfile" && -f "${stakeAddr}.hwsfile" && "${paymentName}" 
         start_HwWallet; checkError "$?"; if [ $? -ne 0 ]; then exit $?; fi
 
         tmp=$(${cardanohwcli} transaction witness --tx-file ${txBodyFile} --hw-signing-file ${fromAddr}.hwsfile --hw-signing-file ${stakeAddr}.hwsfile --change-output-key-file ${fromAddr}.hwsfile --change-output-key-file ${stakeAddr}.hwsfile ${magicparam} --out-file ${txWitnessFile} --out-file ${txWitnessFile2} 2> /dev/stdout)
+
         case "${tmp^^}" in
                 *"REJECTED"*) #signing was rejected
                         echo -e "\e[35mTransaction signing was rejected by the user!\e[0m\n"; exit 1 ;;
@@ -675,8 +680,8 @@ if [ "${ENV_SKIP_PROMPT}" == "YES" ] || ask "\n\e[33mDoes this look good for you
         "online")
                                 #onlinesubmit
                                 echo -ne "\e[0mSubmitting the transaction via the node... "
-                                ${cardanocli} ${cliEra} transaction submit --tx-file ${txFile}
-                                checkError "$?"; if [ $? -ne 0 ]; then exit $?; fi
+                                tmp=$(${cardanocli} ${cliEra} transaction submit --tx-file ${txFile} 2> /dev/stdout)
+                                if [ $? -ne 0 ]; then echo -e "\e[35mERROR\n\n${tmp}\e[0m\n"; exit 1; fi
                                 echo -e "\e[32mDONE\n"
 
                                 #Show the TxID

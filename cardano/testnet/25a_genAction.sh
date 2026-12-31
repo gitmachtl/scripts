@@ -150,7 +150,7 @@ if ${onlineMode}; then
 		tmpAnchorContent="${tempDir}/AnchorURLContent.tmp"; touch "${tmpAnchorContent}"; checkError "$?"; if [ $? -ne 0 ]; then exit $?; fi
 
 		#check if the URL is a normal one or an ipfs one, in case of ipfs, use https://ipfs.io/ipfs/xxx to load the content
-		if [[ "${anchorURL}" =~ ipfs://.* ]]; then queryURL="https://ipfs.io/ipfs/${anchorURL:7}"; echo -e "\e[0mUsing the Query-URL\e[32m ${queryURL}\e[0m for ipfs\n"; else queryURL="${anchorURL}"; fi
+		if [[ "${anchorURL}" =~ ipfs://.* ]]; then queryURL="${ipfsGatewayURL}${anchorURL:7}"; echo -e "\e[0mUsing the Query-URL\e[32m ${queryURL}\e[0m for ipfs\n"; else queryURL="${anchorURL}"; fi
 
 		errorcnt=0; error=-1;
 		showProcessAnimation "Query Anchor-URL content: " &
@@ -511,7 +511,7 @@ case "${govActionType,,}" in
 			tmpConstitutionContent="${tempDir}/ConstitutionURLContent.tmp"; touch "${tmpConstitutionContent}"; checkError "$?"; if [ $? -ne 0 ]; then exit $?; fi
 
 			#check if the URL is a normal one or an ipfs one, in case of ipfs, use https://ipfs.io/ipfs/xxx to load the content
-			if [[ "${constitutionURL}" =~ ipfs://.* ]]; then queryURL="https://ipfs.io/ipfs/${constitutionURL:7}"; echo -e "\e[0mUsing the Query-URL\e[32m ${queryURL}\e[0m for ipfs\n"; else queryURL="${constitutionURL}"; fi
+			if [[ "${constitutionURL}" =~ ipfs://.* ]]; then queryURL="${ipfsGatewayURL}${constitutionURL:7}"; echo -e "\e[0mUsing the Query-URL\e[32m ${queryURL}\e[0m for ipfs\n"; else queryURL="${constitutionURL}"; fi
 
 			errorcnt=0; error=-1;
 			showProcessAnimation "Query Constitution-URL content: " &
@@ -583,7 +583,7 @@ case "${govActionType,,}" in
 			"pool-influence" "RATIONAL"
 			"treasury-expansion" "RATIONAL"
 			"monetary-expansion" "RATIONAL"
-			"min-pool-cost" "NATURAL"
+			"min-pool-cost" "LOVELACE"
 			"price-execution-steps" "RATIONAL"
 			"price-execution-memory" "RATIONAL"
 			"max-value-size" "INT"
@@ -612,6 +612,23 @@ case "${govActionType,,}" in
 			"drep-deposit" "LOVELACE"
 			"drep-activity" "WORD32"
 			"ref-script-cost-per-byte" "RATIONAL"
+			"max-ref-script-size-per-block" "WORD32"
+			"max-ref-script-size-per-tx" "WORD32"
+			"ref-script-cost-stride" "WORD32"
+			"ref-script-cost-multiplier" "RATIONAL"
+			"min-pool-margin" "RATIONAL"
+			"max-pledge-leverage" "RATIONAL"
+			"leios-announcement-period-length" "MILLISECONDS"
+			"leios-vote-period-length" "MILLISECONDS"
+			"leios-diffusion-period-length" "MILLISECONDS"
+			"leios-committee-size" "WORD16"
+			"leios-quorum-stake-threshold" "RATIONAL"
+			"max-endorser-block-references-size" "WORD32"
+			"max-endorser-block-txs-size" "WORD32"
+			"max-ref-script-size-per-endorser-block" "WORD32"
+			"peras-min-candidate-block-age" "SLOTS"
+			"ref-inputs-cost-per-multi-asset-byte" "LOVELACE"
+			"ref-inputs-cost-per-datum-byte" "LOVELACE"
 			)
 
 		#Starting with the 3th parameter (index=2) up to the last parameter

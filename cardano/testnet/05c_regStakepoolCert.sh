@@ -465,7 +465,7 @@ echo -ne "\e[0m      Rewards Stake:\e[32m ${rewardsName}.staking.vkey \e[0m"
 echo -e "\e[0m   Witnesses needed:\e[32m ${witnessCount} signed witnesses \e[0m"
 echo -e "\e[0m             Pledge:\e[32m ${poolPledge} \e[90mlovelaces \e[0m(\e[32m$(convertToADA ${poolPledge}) \e[90mADA\e[0m)"
 echo -e "\e[0m               Cost:\e[32m ${poolCost} \e[90mlovelaces \e[0m(\e[32m$(convertToADA ${poolCost}) \e[90mADA\e[0m)"
-poolMarginPct=$(bc <<< "${poolMargin} * 100" 2> /dev/null)
+poolMarginPct=$(bc <<< "scale=4; (100 * ${poolMargin}) / 1" 2> /dev/null)
 echo -e "\e[0m             Margin:\e[32m ${poolMargin} \e[0m(\e[32m${poolMarginPct}%\e[0m)"
 echo
 echo -e "\e[0m      Current EPOCH:\e[32m ${currentEPOCH}\e[0m"
@@ -1052,21 +1052,21 @@ if ask "\e[33mDoes this look good for you? Do you have enough pledge in your own
 	        "online")
 				#onlinesubmit
 			        echo -ne "\e[0mSubmitting the transaction via the node... "
-			        ${cardanocli} ${cliEra} transaction submit --tx-file ${txFile}
-			        #If no error, update the pool JSON file with the date and file the certFile was registered on the blockchain
-			        if [[ $? -eq 0 ]]; then
-				        file_unlock ${poolFile}.pool.json
-				        newJSON=$(cat ${poolFile}.pool.json | jq ". += {regEpoch: \"${currentEPOCH}\"}" | jq ". += {regSubmitted: \"$(date -R)\"}" | jq "del (.regWitness)")
-				        echo "${newJSON}" > ${poolFile}.pool.json
-				        file_lock ${poolFile}.pool.json
-				        echo -e "\e[32mDONE\n"
+                                tmp=$(${cardanocli} ${cliEra} transaction submit --tx-file ${txFile} 2> /dev/stdout)
+                                #If no error, update the pool JSON file with the date and file the certFile was registered on the blockchain
+                                if [[ $? -eq 0 ]]; then
+                                        file_unlock ${poolFile}.pool.json
+                                        newJSON=$(cat ${poolFile}.pool.json | jq ". += {regEpoch: \"${currentEPOCH}\"}" | jq ". += {regSubmitted: \"$(date -R)\"}" | jq "del (.regWitness)")
+                                        echo "${newJSON}" > ${poolFile}.pool.json
+                                        file_lock ${poolFile}.pool.json
+                                        echo -e "\e[32mDONE\n"
 
-					#Delete the just used RegistrationCertificat so it can't be submitted again as a mistake, build one again with 05a first
-					file_unlock ${regCertFile}
-					rm ${regCertFile}
-			        else
-				        echo -e "\n\n\e[35mERROR (Code $?) !\e[0m"; exit 1;
-			        fi
+                                        #Delete the just used RegistrationCertificat so it can't be submitted again as a mistake, build one again with 05a first
+                                        file_unlock ${regCertFile}
+                                        rm ${regCertFile}
+                                else
+                                        echo -e "\n\n\e[35mERROR - ${tmp} !\e[0m"; exit 1;
+                                fi
                                 echo
                                 echo -e "\e[0mStakepool Info JSON:\e[32m ${poolFile}.pool.json \e[90m"
                                 cat ${poolFile}.pool.json

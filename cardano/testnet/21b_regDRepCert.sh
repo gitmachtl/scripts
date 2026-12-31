@@ -231,7 +231,7 @@ if ${onlineMode}; then
 		tmpAnchorContent="${tempDir}/DRepAnchorURLContent.tmp"; touch "${tmpAnchorContent}"; checkError "$?"; if [ $? -ne 0 ]; then exit $?; fi
 
 		#check if the URL is a normal one or an ipfs one, in case of ipfs, use https://ipfs.io/ipfs/xxx to load the content
-		if [[ "${anchorURL}" =~ ipfs://.* ]]; then queryURL="https://ipfs.io/ipfs/${anchorURL:7}"; echo -e "\e[0mUsing the Query-URL\e[32m ${queryURL}\e[0m for ipfs\n"; else queryURL="${anchorURL}"; fi
+		if [[ "${anchorURL}" =~ ipfs://.* ]]; then queryURL="${ipfsGatewayURL}${anchorURL:7}"; echo -e "\e[0mUsing the Query-URL\e[32m ${queryURL}\e[0m for ipfs\n"; else queryURL="${anchorURL}"; fi
 
 		errorcnt=0; error=-1;
 		showProcessAnimation "Query Anchor-URL content: " &
@@ -791,8 +791,8 @@ if [ "${ENV_SKIP_PROMPT}" == "YES" ] || ask "\n\e[33mDoes this look good for you
         "online")
                                 #onlinesubmit
                                 echo -ne "\e[0mSubmitting the transaction via the node... "
-                                ${cardanocli} ${cliEra} transaction submit --tx-file ${txFile}
-                                checkError "$?"; if [ $? -ne 0 ]; then exit $?; fi
+                                tmp=$(${cardanocli} ${cliEra} transaction submit --tx-file ${txFile} 2> /dev/stdout)
+                                if [ $? -ne 0 ]; then echo -e "\e[35mERROR\n\n${tmp}\e[0m\n"; exit 1; fi
                                 echo -e "\e[32mDONE\n"
 
                                 #Show the TxID

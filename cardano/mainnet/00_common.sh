@@ -79,11 +79,8 @@ koiosApiToken=""
 #          Using a preconfigured network name automatically loads and sets the magicparam, addrformat and byronToShelleyEpochs parameters, also API-URLs, etc.
 
 #network="Mainnet" 	#Mainnet (Default)
-#network="PreProd" 	#PreProd Testnet (new default Testnet)
-#network="Preview"	#Preview Testnet (new fast Testnet)
-#network="Sancho"	#SanchoNet Testnet (new governance Testnet)
-#network="Legacy"	#Legacy TestChain (formally known as Public-Testnet)
-#network="GuildNet"	#GuildNet Testnet
+#network="PreProd" 	#PreProd Testnet (default Testnet)
+#network="Preview"	#Preview Testnet (fast Testnet)
 
 #--------- You can of course specify your own values by setting a new network=, magicparam=, addrformat= and byronToShelleyEpochs= parameter :-)
 #network="new-devchain"; magicparam="--testnet-magic 11111"; addrformat="--testnet-magic 11111"; byronToShelleyEpochs=6 #Custom Chain settings
@@ -172,7 +169,7 @@ workMode=${workmode:-"${workMode}"}
 koiosApiToken=${koiosapitoken:-"${koiosApiToken}"}
 
 #Set the list of preconfigured networknames
-networknames="mainnet, preprod, preview, sancho, guildnet"
+networknames="mainnet, preprod, preview"
 
 #Check if there are testnet parameters set but network is still "mainnet"
 if [[ "${magicparam}${addrformat}" == *"testnet"* && "${network,,}" == "mainnet" ]]; then majorError "Mainnet selected, but magicparam(${magicparam})/addrformat(${addrformat}) have testnet settings!\n\nPlease select the right chain in the '00_common.sh', '${scriptDir}/common.inc', '$HOME/.common.inc' or './common.inc' file by setting the value for the parameter network to one of the preconfiged networknames:\n${networknames}\n\nThere is no need anymore, to set the parameters magicparam/addrformat/byronToShelleyEpochs for the preconfigured networks. Its enough to specify it for example with: network=\"preprod\"\nOf course you can still set them and also set a custom networkname like: network=\"vasil-dev\""; exit 1; fi
@@ -194,22 +191,15 @@ case "${network,,}" in
 		_adahandleAPI="https://api.handle.me"				#Adahandle-API URLs -> autoresolve into ${adahandleAPI}
 		_catalystAPI="https://api.projectcatalyst.io/api/v1"	#Catalyst-API URLs -> autoresolve into ${catalystAPI}
 		_lightModeParametersURL="https://uptime.live/data/cardano/parms/mainnet-parameters.json"	#Parameters-JSON-File with current informations about cardano-cli version, tip, era, protocol-parameters
+		_ipfsGatewayURL="https://ipfs.filebase.io/ipfs/"	#IPFS Gateway to load governance metadata
  		_ccMemberColdHashNames='{
-			"scriptHash-84aebcfd3e00d0f87af918fc4b5e00135f407e379893df7e7d392c6a": "ECC",
-			"scriptHash-9cc3f387623f45dae6a68b7096b0c2e403d8601a82dc40221ead41e2": "CJC",
-			"scriptHash-9752e4306e5ae864441d21064f791174c8b626199b8e7a45f9e03b45": "Ace",
-			"scriptHash-1980dbf1ad624b0cb5410359b5ab14d008561994a6c2b6c53fabec00": "Ting",
 			"keyHash-13493790d9b03483a1e1e684ea4faf1ee48a58f402574e7f2246f4d4": "Phil",
-			"keyHash-dc0d6ef49590eb6880a50a00adde17596e6d76f7159572fa1ff85f2a": "KtorZ",
+			"keyHash-0af99047bc90e0d9073467548a19a85089b766e73eb807748a2ad361": "Marek",
 			"scriptHash-16feefc225e06f75a3c917f4aa50acffde7631ea0355721f2ac12542": "Curia",
-			"keyHash-c46a3789d71bc0a27d1c381909289978797a60c5f67aa8bc2b26ab92": "Xtina",
-			"---": "old ones",
-			"scriptHash-349e55f83e9af24813e6cb368df6a80d38951b2a334dfcdf26815558": "CAC",
-                        "scriptHash-b6012034ba0a7e4afbbf2c7a1432f8824aee5299a48e38e41a952686": "CF",
-                        "scriptHash-ce8b37a72b178a37bbd3236daa7b2c158c9d3604e7aa667e6c6004b7": "Emurgo",
-                        "scriptHash-df0e83bde65416dade5b1f97e7f115cc1ff999550ad968850783fe50": "IOG",
-                        "scriptHash-e8165b3328027ee0d74b1f07298cb092fd99aa7697a1436f5997f625": "CJC",
-                        "scriptHash-f0dc2c00d92a45521267be2d5de1c485f6f9d14466d7e16062897cf7": "ICC"
+			"scriptHash-7c34e0240b84029e0932f5e8d81af42a63f55de6da31f16e19b1f5b4": "BSP",
+			"scriptHash-1980dbf1ad624b0cb5410359b5ab14d008561994a6c2b6c53fabec00": "Ting",
+			"scriptHash-84aebcfd3e00d0f87af918fc4b5e00135f407e379893df7e7d392c6a": "ECC",
+			"scriptHash-9752e4306e5ae864441d21064f791174c8b626199b8e7a45f9e03b45": "Ace"
 		}'
  		;;
 
@@ -225,22 +215,15 @@ case "${network,,}" in
 		_adahandleAPI="https://preprod.api.handle.me"		#Adahandle-API URLs -> autoresolve into ${adahandleAPI}
 		_catalystAPI="https://api.testnet.projectcatalyst.io/api/v1"	#Catalyst-API URLs -> autoresolve into ${catalystAPI}
 		_lightModeParametersURL="https://uptime.live/data/cardano/parms/preprod-parameters.json"	#Parameters-JSON-File with current informations about cardano-cli version, tip, era, protocol-parameters
+		_ipfsGatewayURL="https://ipfs.filebase.io/ipfs/"	#IPFS Gateway to load governance metadata
  		_ccMemberColdHashNames='{
-			"scriptHash-84aebcfd3e00d0f87af918fc4b5e00135f407e379893df7e7d392c6a": "ECC",
-			"scriptHash-9cc3f387623f45dae6a68b7096b0c2e403d8601a82dc40221ead41e2": "CJC",
-			"scriptHash-9752e4306e5ae864441d21064f791174c8b626199b8e7a45f9e03b45": "Ace",
-			"scriptHash-1980dbf1ad624b0cb5410359b5ab14d008561994a6c2b6c53fabec00": "Ting",
 			"keyHash-13493790d9b03483a1e1e684ea4faf1ee48a58f402574e7f2246f4d4": "Phil",
-			"keyHash-dc0d6ef49590eb6880a50a00adde17596e6d76f7159572fa1ff85f2a": "KtorZ",
+			"keyHash-0af99047bc90e0d9073467548a19a85089b766e73eb807748a2ad361": "Marek",
 			"scriptHash-16feefc225e06f75a3c917f4aa50acffde7631ea0355721f2ac12542": "Curia",
-			"keyHash-c46a3789d71bc0a27d1c381909289978797a60c5f67aa8bc2b26ab92": "Xtina",
-			"---": "old ones",
-			"scriptHash-349e55f83e9af24813e6cb368df6a80d38951b2a334dfcdf26815558": "CAC",
-                        "scriptHash-b6012034ba0a7e4afbbf2c7a1432f8824aee5299a48e38e41a952686": "CF",
-                        "scriptHash-ce8b37a72b178a37bbd3236daa7b2c158c9d3604e7aa667e6c6004b7": "Emurgo",
-                        "scriptHash-df0e83bde65416dade5b1f97e7f115cc1ff999550ad968850783fe50": "IOG",
-                        "scriptHash-e8165b3328027ee0d74b1f07298cb092fd99aa7697a1436f5997f625": "CJC",
-                        "scriptHash-f0dc2c00d92a45521267be2d5de1c485f6f9d14466d7e16062897cf7": "ICC"
+			"scriptHash-7c34e0240b84029e0932f5e8d81af42a63f55de6da31f16e19b1f5b4": "BSP",
+			"scriptHash-1980dbf1ad624b0cb5410359b5ab14d008561994a6c2b6c53fabec00": "Ting",
+			"scriptHash-84aebcfd3e00d0f87af918fc4b5e00135f407e379893df7e7d392c6a": "ECC",
+			"scriptHash-9752e4306e5ae864441d21064f791174c8b626199b8e7a45f9e03b45": "Ace"
 		}'
 		;;
 
@@ -257,54 +240,7 @@ case "${network,,}" in
 		_adahandleAPI="https://preview.api.handle.me"		#Adahandle-API URLs -> autoresolve into ${adahandleAPI}
 		_catalystAPI=				#Catalyst-API URLs -> autoresolve into ${catalystAPI}
 		_lightModeParametersURL="https://uptime.live/data/cardano/parms/preview-parameters.json"	#Parameters-JSON-File with current informations about cardano-cli version, tip, era, protocol-parameters
- 		_ccMemberColdHashNames='{}'
-		;;
-
-
-	"guildnet"|"guild-net" )
-		network="GuildNet"
-		_magicparam="--testnet-magic 141"
-		_addrformat="--testnet-magic 141"
-		_byronToShelleyEpochs=2
-		_tokenMetaServer="https://metadata.cardano-testnet.iohkdev.io/metadata"
-		_transactionExplorer=
-		_koiosAPI="https://guild.koios.rest/api/v1"
-		_adahandlePolicyID="f0ff48bbb7bbe9d59a40f1ce90e9e9d0ff5002ec48f232b49ca0fb9a"	#PolicyIDs for the adaHandles -> autoresolve into ${adahandlePolicyID}
-		_adahandleAPI=
-		_catalystAPI=				#Catalyst-API URLs -> autoresolve into ${catalystAPI}
-		_lightModeParametersURL=		#Parameters-JSON-File with current informations about cardano-cli version, tip, era, protocol-parameters
- 		_ccMemberColdHashNames='{}'
-		;;
-
-
-	"sancho"|"sancho-net"|"sanchonet" )
-		network="SanchoNet"
-		_magicparam="--testnet-magic 4"
-		_addrformat="--testnet-magic 4"
-		_byronToShelleyEpochs=0
-		_tokenMetaServer="https://metadata.cardano-testnet.iohkdev.io/metadata"
-		_transactionExplorer=
-		_koiosAPI="https://sancho.koios.rest/api/v1"
-		_adahandlePolicyID="f0ff48bbb7bbe9d59a40f1ce90e9e9d0ff5002ec48f232b49ca0fb9a"	#PolicyIDs for the adaHandles -> autoresolve into ${adahandlePolicyID}
-		_adahandleAPI=
-		_catalystAPI=				#Catalyst-API URLs -> autoresolve into ${catalystAPI}
-		_lightModeParametersURL="https://uptime.live/data/cardano/parms/sanchonet-parameters.json"	#Parameters-JSON-File with current informations about cardano-cli version, tip, era, protocol-parameters
- 		_ccMemberColdHashNames='{}'
-		;;
-
-
-	"legacy"|"testnet" ) #Only for documentation purpose, network is inactive
-		network="Legacy"
-		_magicparam="--testnet-magic 1097911063"
-		_addrformat="--testnet-magic 1097911063"
-		_byronToShelleyEpochs=74
-		_tokenMetaServer="https://metadata.cardano-testnet.iohkdev.io/metadata"
-		_transactionExplorer=
-		_koiosAPI=
-		_adahandlePolicyID="8d18d786e92776c824607fd8e193ec535c79dc61ea2405ddf3b09fe3"
-		_adahandleAPI=
-		_catalystAPI=				#Catalyst-API URLs -> autoresolve into ${catalystAPI}
-		_lightModeParametersURL=		#Parameters-JSON-File with current informations about cardano-cli version, tip, era, protocol-parameters
+		_ipfsGatewayURL="https://ipfs.filebase.io/ipfs/"	#IPFS Gateway to load governance metadata
  		_ccMemberColdHashNames='{}'
 		;;
 
@@ -324,6 +260,7 @@ catalystAPI=${catalystAPI:-"${_catalystAPI}"}
 lightModeParametersURL=${lightModeParametersURL:-"${_lightModeParametersURL}"}
 guardrailsScriptFile=${guardrailsScriptFile:-"./guardrails-script.plutus"}
 ccMemberColdHashNames=${ccMemberColdHashNames:-"${_ccMemberColdHashNames}"}
+ipfsGatewayURL=${ipfsGatewayURL:-"${_ipfsGatewayURL}"}
 
 
 #Check about the / at the end of the URLs
@@ -337,9 +274,9 @@ if [[ "${adahandleAPI: -1}" == "/" ]]; then adahandleAPI=${adahandleAPI%?}; fi #
 if [[ "${magicparam}" == "" || ${addrformat} == "" ||  ${byronToShelleyEpochs} == "" ]]; then majorError "The 'magicparam', 'addrformat' or 'byronToShelleyEpochs' is not set!\nOr maybe you have set the wrong parameter network=\"${network}\" ?\nList of preconfigured network-names: ${networknames}"; exit 1; fi
 
 #Don't allow to overwrite the needed Versions, so we set it after the overwrite part
-minCliVersion="11.0.0"			#minimum allowed cli version for this script-collection version
+minCliVersion="11.6.0"			#minimum allowed cli version for this script-collection version
 maxCliVersion="99.99.9"  		#maximum allowed cli version, 99.99.9 = no limit so far
-minNodeVersion="11.0.0"  		#minimum allowed node version for this script-collection version
+minNodeVersion="11.2.0"  		#minimum allowed node version for this script-collection version
 maxNodeVersion="99.99.9"  		#maximum allowed node version, 99.99.9 = no limit so far
 minLedgerCardanoAppVersion=${ENV_MINLEDGERCARDANOAPPVERSION:-"8.0.8"}  	#minimum version for the cardano-app on the Ledger HW-Wallet
 minTrezorCardanoAppVersion="2.7.2"  	#minimum version for the firmware on the Trezor HW-Wallet
@@ -347,10 +284,11 @@ minKeystoneCardanoAppVersion="1.7.7"  	#minimum version for the firmware on the 
 minHardwareCliVersion="1.20.0" 		#minimum version for the cardano-hw-cli
 minCardanoSignerVersion="1.35.0"	#minimum version for the cardano-signer binary
 minCatalystToolboxVersion="0.5.0"	#minimum version for the catalyst-toolbox binary
+minJqVersion="1.7"			#minimum allowed jq version for this script-collection version
 
 #Defaults - Variables and Constants
 defEra="latest" #Era for non era related cardano-cli commands
-defTTL=100000 #Default seconds for transactions to be valid
+defTTL=100000 #Default seconds for transactions to be valid. 100000 for mainnet, lower for testnets
 addrTypePayment="payment"
 addrTypeStake="stake"
 lightModeParametersJSON="" #will be updated with the latest parameters json if scripts are running in light mode
@@ -635,7 +573,14 @@ fi
 #-------------------------------------------------------------
 #Check if curl, jq, bc and xxd is installed
 if ! ${offlineMode} && ! exists curl; then echo -e "\n\n\e[33mYou need the little tool 'curl', its needed to fetch online data !\n\nInstall it on Ubuntu/Debian like:\n\e[97msudo apt update && sudo apt -y install curl\n\n\e[33mThx! :-)\e[0m\n"; exit 2; fi
-if ! exists jq; then echo -e "\n\n\e[33mYou need the little tool 'jq', its needed to do the json processing !\n\nInstall it on Ubuntu/Debian like:\n\e[97msudo apt update && sudo apt -y install jq\n\n\e[33mThx! :-)\e[0m\n"; exit 2; fi
+
+if ! exists jq; then echo -e "\n\n\e[33mYou need the little tool 'jq', its needed to do the json processing !\n\nInstall it on Ubuntu/Debian like:\n\e[97msudo apt update && sudo apt -y install jq\n\n\e[33mThx! :-)\e[0m\n"; exit 2;
+		else #jq exists, check for the minVersion
+			versionJQ=$(jq --version | awk -F "-" '{print $2}'); #just keeps the part after the first and maybe second "-" like "1.7" for "jq-1.7-33.8"
+			versionCheck "${minJqVersion}" "${versionJQ}"
+			if [[ $? -ne 0 ]]; then majorError "Version ${versionJQ} ERROR - Please use a 'jq' version ${minJqVersion} or higher !\nOld versions would not work with the scripts, please upgrade - thx."; exit 1; fi
+fi
+
 if ! exists bc; then echo -e "\n\n\e[33mYou need the little tool 'bc', its needed to do larger number calculations !\n\nInstall it on Ubuntu/Debian like:\n\e[97msudo apt update && sudo apt -y install bc\n\n\e[33mThx! :-)\e[0m\n"; exit 2; fi
 if ! exists xxd; then echo -e "\n\n\e[33mYou need the little tool 'xxd', its needed to convert hex strings !\n\nInstall it on Ubuntu/Debian like:\n\e[97msudo apt update && sudo apt -y install xxd\n\n\e[33mThx! :-)\e[0m\n"; exit 2; fi
 
@@ -1577,8 +1522,12 @@ queryLight_stakeAddressInfo() { #${1} = stakeaddress(bech) to query
 	if [[ $(jq -r ".[0].status" <<< "${responseJSON}" 2> /dev/null) != "registered" ]]; then printf "[]"; exit 0; fi #stakeAddress not registered on chain, return an empty array
 
 	#get the first values
-	local poolDelegation; local rewardAccountBalance; local delegationDeposit; local voteDelegation; #define local variables so we can read it in one go with the next jq command
-	{ read poolDelegation; read rewardAccountBalance; read delegationDeposit; read voteDelegation; } <<< $(jq -r ".[0].delegated_pool // \"null\", .[0].rewards_available // 0, .[0].deposit // \"null\", .[0].delegated_drep // \"null\"" <<< "${responseJSON}" 2> /dev/null)
+	local poolDelegation; local rewardAccountBalance; local delegationDeposit; local voteDelegation; local directDesposit; #define local variables so we can read it in one go with the next jq command
+	{ read poolDelegation; read rewardAccountBalance; read delegationDeposit; read voteDelegation; read directDeposit; } <<< $(jq -r ".[0].delegated_pool // \"null\",
+														.[0].withdrawable_balance // .[0].rewards_available // 0,
+														.[0].deposit // \"null\",
+														.[0].delegated_drep // \"null\",
+														.[0].direct_deposit // \"null\"" <<< "${responseJSON}" 2> /dev/null)
 
 	#Do another query to get all the proposals this stakeaddress is set as the deposit return address
         errorcnt=0
@@ -1635,7 +1584,7 @@ queryLight_stakeAddressInfo() { #${1} = stakeaddress(bech) to query
 					;;
 	esac
 
-	jsonRet="[ { \"address\": \"${addr}\", \"stakeDelegation\": ${poolDelegation}, \"stakeRegistrationDeposit\": ${delegationDeposit}, \"rewardAccountBalance\": ${rewardAccountBalance},  \"voteDelegation\": ${voteDelegation}, \"govActionDeposits\": ${govActionDeposits} } ]" #compose a json like the cli output
+	jsonRet="[ { \"address\": \"${addr}\", \"stakeDelegation\": ${poolDelegation}, \"stakeRegistrationDeposit\": ${delegationDeposit}, \"rewardAccountBalance\": ${rewardAccountBalance}, \"directDeposit\": ${directDeposit}, \"voteDelegation\": ${voteDelegation}, \"govActionDeposits\": ${govActionDeposits} } ]" #compose a json like the cli output
 	#return the composed json
 	printf "${jsonRet}"
 

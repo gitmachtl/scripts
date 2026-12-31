@@ -461,7 +461,7 @@ if [[ ${protocolVersionMajor} -lt 9 ]]; then
 
 #get live values
 currentTip=$(get_currentTip); checkError "$?";
-defTTL=25000 #normally 100000 for mainnet, but with the faster testnets the max. TTL is 25920 instead (the formula is 3*k/f where k is the security parameter and f is the active slot coefficient). otherwise we have plutus script issues.
+#defTTL=5000 #normally 100000 for mainnet, but with the faster testnets the max. TTL is 25920 instead (the formula is 3*k/f where k is the security parameter and f is the active slot coefficient). otherwise we have plutus script issues.
 ttl=$(( ${currentTip} + ${defTTL} ))
 
 echo -e "Current Slot-Height:\e[32m ${currentTip}\e[0m (setting TTL[invalid_hereafter] to ${ttl})"
@@ -898,8 +898,8 @@ if [ "${ENV_SKIP_PROMPT}" == "YES" ] || ask "\n\e[33mDoes this look good for you
         "online")
                                 #onlinesubmit
                                 echo -ne "\e[0mSubmitting the transaction via the node... "
-                                ${cardanocli} ${cliEra} transaction submit --tx-file ${txFile}
-                                checkError "$?"; if [ $? -ne 0 ]; then exit $?; fi
+                                tmp=$(${cardanocli} ${cliEra} transaction submit --tx-file ${txFile} 2> /dev/stdout)
+                                if [ $? -ne 0 ]; then echo -e "\e[35mERROR\n\n${tmp}\e[0m\n"; exit 1; fi
                                 echo -e "\e[32mDONE\n"
 
                                 #Get the TxID

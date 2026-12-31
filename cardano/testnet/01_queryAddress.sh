@@ -263,7 +263,7 @@ elif [[ ${typeOfAddr} == ${addrTypeStake} ]]; then  #Staking Address
         else
 		echo -ne "${iconYes} \e[0mRewards available: \e[32m$(convertToADA ${rewardsAmount}) ADA / ${rewardsAmount} lovelaces\e[0m"
 	        #Checking about rewards on the stake address
-	        if [[ ${directDeposit} != "null" ]]; then echo -e " ($(convertToADA ${directDeposit}) ADA via direct deposits)\n"; else echo -e "\n"; fi
+	        if [[ ${directDeposit} != "null" ]]; then echo -e " ($(convertToADA ${directDeposit}) ADA lifetime direct-deposits)\n"; else echo -e "\n"; fi
         fi
 
         #If delegated to a pool, show the current pool ID

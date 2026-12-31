@@ -662,8 +662,8 @@ if ask "\e[33mDoes this look good for you ?" N; then
 	"online")
 				#onlinesubmit
                                 echo -ne "\e[0mSubmitting the transaction via the node... "
-                                ${cardanocli} ${cliEra} transaction submit --tx-file ${txFile}
-                                if [ $? -ne 0 ]; then echo -e "\n\e[35mError\n\e[0m\n"; exit $?; fi
+                                tmp=$(${cardanocli} ${cliEra} transaction submit --tx-file ${txFile} 2> /dev/stdout)
+                                if [ $? -ne 0 ]; then echo -e "\e[35mERROR\n\n${tmp}\e[0m\n"; exit 1; fi
                                 echo -e "\e[32mDONE\n"
 
                                 #Show the TxID

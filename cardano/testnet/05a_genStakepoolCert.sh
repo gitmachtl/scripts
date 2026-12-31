@@ -116,7 +116,7 @@ if [[ ${poolCost} -lt ${minPoolCost} ]]; then #If poolCost is set to low, than a
 if [[ $(bc <<< "${poolMargin} >= 0.00 && ${poolMargin} <= 1.00" 2> /dev/null) -ne 1 ]]; then
 	echo -e "\e[33mERROR - Parameter \"poolMargin\": The current value of '${poolMargin}' is not in the range 0.00 - 1.00 (0-100%). Please re-edit your ${poolFile}.pool.json file !\n\e[0m"; exit 1;
 fi
-poolMarginPct=$(bc <<< "${poolMargin} * 100" 2> /dev/null)
+poolMarginPct=$(bc <<< "scale=4; (100 * ${poolMargin}) / 1" 2> /dev/null)
 
 
 #Check PoolRelay Entries
@@ -407,12 +407,14 @@ protocolVersionMajor=$(jq -r ".protocolVersion.major // -1" <<< ${protocolParame
 if [[ ${protocolVersionMajor} -ge 12 ]]; then
 	# Check if a BLS Key is present, if so, include it in the registration certificate
 	if [[ -f "${poolName}.bls.skey" && -f "${poolName}.bls.vkey" ]]; then #Ok, BLS Keys are present
-		echo -e "\e[0m        BLS-Keys:\e[32m present \e[0m(\e[90m${poolName}.bls.skey\e[0m)";
+		echo -e "\e[0m        BLS-Keys:\e[32m present \e[0m(\e[90m${poolName}.bls.skey\e[0m)\n";
 	else echo -e "\e[0m        BLS-Keys:\e[35m missing\n\nPlease generate BLS (Leios) Keys by running: 04f_genBLSKeys.sh ${poolFile}\e[0m\n"; exit 1; fi
-
+	#read the needed signing keys into ram, could be encrypted
+        skeyJSON=$(read_skeyFILE "${poolName}.bls.skey"); if [ $? -ne 0 ]; then echo -e "\e[35m${skeyJSON}\e[0m\n"; exit 1; else echo -e "\e[32mOK\e[0m\n"; fi
 	file_unlock ${poolName}.pool.cert
-	${cardanocli} ${cliEra} stake-pool registration-certificate --cold-verification-key-file ${poolName}.node.vkey --vrf-verification-key-file ${poolName}.vrf.vkey --bls-signing-key-file ${poolName}.bls.skey --pool-pledge ${poolPledge} --pool-cost ${poolCost} --pool-margin ${poolMargin} --pool-reward-account-verification-key-file ${rewardsName}.staking.vkey ${ownerKeys} ${poolRelays} --metadata-url ${poolMetaUrl} --metadata-hash ${poolMetaHash} --out-file ${poolName}.pool.cert
+	${cardanocli} ${cliEra} stake-pool registration-certificate --cold-verification-key-file ${poolName}.node.vkey --vrf-verification-key-file ${poolName}.vrf.vkey --bls-signing-key-file <(echo "${skeyJSON}") --pool-pledge ${poolPledge} --pool-cost ${poolCost} --pool-margin ${poolMargin} --pool-reward-account-verification-key-file ${rewardsName}.staking.vkey ${ownerKeys} ${poolRelays} --metadata-url ${poolMetaUrl} --metadata-hash ${poolMetaHash} --out-file ${poolName}.pool.cert
 	checkError "$?"; if [ $? -ne 0 ]; then exit $?; fi
+	unset skeyJSON
 else
 	# ProtocolVersion < 12 (conway and below)
 	file_unlock ${poolName}.pool.cert
